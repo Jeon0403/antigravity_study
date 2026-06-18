@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="고려대 호랑이들을 위한 귀가 도우미. 대중교통 막차 시간 카운트다운 및 버퍼 맞춤 경보 제공.">
+  <title>KU 막차 알리미 - 고려대 대중교통 막차 놓침 방지 웹 서비스</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Responsive Web App Header -->
+  <header class="web-header">
+    <div class="header-left">
+      <div class="app-logo">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="#a41e35" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <circle cx="12" cy="9.5" r="2.5" fill="#a41e35"/>
+        </svg>
+        <span>KU</span> 막차 알리미
+      </div>
+      <span class="header-divider">|</span>
+      <span class="header-tagline">고려대 대중교통 귀가 안심 도우미</span>
+    </div>
+    <div class="header-right">
+      <span class="ku-badge">KOREA UNIVERSITY</span>
+    </div>
+  </header>
+
+  <div class="app-container">
+    
+    <!-- Sidebar: Saved Routes -->
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-header">
+        <h2 class="sidebar-title">내 귀가 경로</h2>
+      </div>
+      <button class="btn-add-route" id="btn-open-modal">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        새 경로 등록하기
+      </button>
+      <div class="route-list" id="route-list-container">
+        <!-- Rendered dynamically by renderer.js -->
+      </div>
+    </aside>
+
+    <!-- Main Dashboard -->
+    <main class="dashboard">
+      
+      <!-- Dashboard Top Header -->
+      <div class="dashboard-header">
+        <div class="welcome-widget">
+          <h1 class="welcome-title">안녕하세요, <span>고려대 호랑이</span>님!</h1>
+          <p class="welcome-subtitle">공부하느라, 어울리느라 고생하셨습니다. 막차 시간은 저희가 지킬게요.</p>
+        </div>
+        <div class="clock-widget">
+          <div class="clock-time" id="live-clock">00:00:00</div>
+          <div class="clock-date" id="live-date">2026년 06월 18일 목요일</div>
+        </div>
+      </div>
+
+      <!-- Active Countdown Card -->
+      <div class="dashboard-card" id="active-countdown-card">
+        <div class="card-header-row">
+          <div>
+            <h2 class="active-route-name" id="active-route-title">선택된 경로가 없습니다</h2>
+            <div class="active-route-path" id="active-route-path-info">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+              왼쪽 목록에서 경로를 선택하거나 새로 추가해 주세요.
+            </div>
+          </div>
+          <div class="status-badge" id="active-status-badge">대기 중</div>
+        </div>
+
+        <div class="countdown-section">
+          <span class="countdown-label">막차 탑승까지 남은 시간</span>
+          <div class="countdown-time" id="countdown-timer">
+            --<span class="countdown-time-unit">분</span>--<span class="countdown-time-unit">초</span>
+          </div>
+        </div>
+
+        <div class="route-timeline">
+          <div class="timeline-info-bar">
+            <div class="timeline-progress" id="timeline-progress-bar"></div>
+          </div>
+          <div class="timeline-times">
+            <span>현 시각</span>
+            <span id="active-route-target-time">막차 시각 --:--</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid: Recommendation and Settings -->
+      <div class="dashboard-grid">
+        
+        <!-- Situational Recommendations Card -->
+        <section class="recommend-card">
+          <h3 class="card-title">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="currentColor" stroke-width="2" fill="none"/>
+              <path d="M12 8V12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="12" cy="16" r="1.25" fill="currentColor"/>
+            </svg>
+            상황별 추천 대처법
+          </h3>
+          <div class="recommend-content" id="recommendation-box">
+            경로를 먼저 선택하시면 막차 남은 시간에 맞춰 행동 요령을 추천해 드립니다.
+          </div>
+        </section>
+
+        <!-- Settings Card -->
+        <section class="settings-card">
+          <h3 class="card-title">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" fill="none"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>
+            알림 및 경보 설정
+          </h3>
+          
+          <div class="setting-group">
+            <span class="setting-label">위험 경보 시점 (막차 전 버퍼)</span>
+            <div class="setting-options-row" id="buffer-selector">
+              <button class="setting-option-btn" data-minutes="10">10분 전</button>
+              <button class="setting-option-btn active" data-minutes="20">20분 전</button>
+              <button class="setting-option-btn" data-minutes="30">30분 전</button>
+              <button class="setting-option-btn" data-minutes="45">45분 전</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label">브라우저 알림 사용</span>
+            <label class="switch">
+              <input type="checkbox" id="toggle-notifications" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label">자가 테스트</span>
+            <button class="btn-test-alert" id="btn-test-alert">테스트 알림 발송</button>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Add Route Modal Dialog -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">새 귀가 경로 추가</h3>
+        <button class="btn-close-modal" id="btn-close-modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="form-route-name">경로 이름</label>
+        <input type="text" class="form-input" id="form-route-name" placeholder="예: 중광에서 본가 가기, 술자리 탈출용">
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label" for="form-route-from">출발 장소</label>
+          <input type="text" class="form-input" id="form-route-from" placeholder="예: 안암역 6호선">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="form-route-to">도착 장소</label>
+          <input type="text" class="form-input" id="form-route-to" placeholder="예: 강남역 2호선">
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label" for="form-route-type">교통 종류</label>
+          <select class="form-select" id="form-route-type">
+            <option value="subway">지하철</option>
+            <option value="bus">버스</option>
+            <option value="mixed">기타 (도보/따릉이 등)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="form-route-duration">총 이동시간 (분)</label>
+          <input type="number" class="form-input" id="form-route-duration" value="40" min="5">
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label" for="form-route-buffer">정류장까지 이동 시간 (분)</label>
+          <input type="number" class="form-input" id="form-route-buffer" value="8" min="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="form-select-preset">사전 등록 경로 추천</label>
+          <select class="form-select" id="form-select-preset">
+            <option value="custom">-- 직접 커스텀 입력 --</option>
+            <!-- Preset options will be injected dynamically -->
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row-2" id="time-inputs-container">
+        <div class="form-group">
+          <label class="form-label" for="form-route-weekday">평일 막차 시각 (HH:MM)</label>
+          <input type="time" class="form-input" id="form-route-weekday" value="23:30">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="form-route-weekend">주말/공휴일 막차 시각 (HH:MM)</label>
+          <input type="time" class="form-input" id="form-route-weekend" value="22:30">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="form-route-recommendation">나를 위한 메모 / 환승 팁</label>
+        <input type="text" class="form-input" id="form-route-recommendation" placeholder="예: 신당역 2호선 환승은 맨 뒤 차량이 가장 빠름.">
+      </div>
+
+      <div class="form-footer">
+        <button class="btn-btn btn-secondary" id="btn-cancel-modal">취소</button>
+        <button class="btn-btn btn-primary" id="btn-save-route">저장 완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load script tags sequentially (no CORS issue when double clicking index.html) -->
+  <script src="transit-db.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>
